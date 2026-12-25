@@ -1,0 +1,50 @@
+[project]
+name = "pflegevoice"
+version = "0.1.0"
+description = "Multilingual voice documentation and early risk warnings for German care homes"
+requires-python = ">=3.12"
+dependencies = [
+    "alembic>=1.14",
+    "argon2-cffi>=23.1",
+    "av>=14",
+    "cryptography>=44",
+    "fastapi>=0.115",
+    "httpx>=0.28",
+    "numpy>=2",
+    "pgvector>=0.3.6",
+    "psycopg[binary]>=3.2",
+    "pydantic-settings>=2.7",
+    "python-multipart>=0.0.20",
+    "rapidfuzz>=3.11",
+    "sherpa-onnx>=2.0.4,<3",
+    "sqlalchemy>=2.0.36",
+    "uvicorn>=0.34",
+]
+
+[dependency-groups]
+dev = ["mypy>=1.14", "pytest>=8.3", "ruff>=0.9"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+markers = ["models: needs the real speech and language models (see README)"]
+addopts = "-m 'not models'"
+
+[tool.ruff]
+line-length = 110
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003", "E501", "B008"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = ["sherpa_onnx.*", "pgvector.*", "av.*"]
+ignore_missing_imports = true
