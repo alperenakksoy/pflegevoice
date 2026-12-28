@@ -1,9 +1,12 @@
 import io
+import threading
+from types import SimpleNamespace
 
 import av
 import numpy as np
 import pytest
 
+from app.pipeline import speech
 from app.pipeline.speech import SAMPLE_RATE, UnusableAudio, decode_audio, join_speech, repair_blood_pressure
 
 
@@ -78,3 +81,25 @@ def test_chunks_never_exceed_what_whisper_hears():
     assert len(chunks) == 5
     assert chunks[0][0] <= segments[0][0] and chunks[-1][1] >= segments[-1][1]
     assert join_speech([], 10) == []
+
+
+def test_the_end_of_a_note_with_long_words_is_not_cut_off(monkeypatch):
+    """The engine's default limit dropped "...wegsinfekt" from "Verdacht auf Harnwegsinfekt"."""
+    options = {}
+
+    class Stream:
+        result = SimpleNamespace(text="Verdacht auf Harnwegsinfekt.", lang="de")
+
+        def set_option(self, key, value):
+            options[key] = value
+
+        def accept_waveform(self, rate, samples):
+            pass
+
+    whisper = object.__new__(speech.WhisperSpeechToText)
+    whisper._max_seconds, whisper._lock = 60, threading.Lock()
+    whisper._recognizer = SimpleNamespace(create_stream=Stream, decode_stream=lambda stream: None)
+    monkeypatch.setattr(whisper, "_find_speech", lambda samples: [(0, len(samples))])
+    monkeypatch.setattr(speech, "decode_audio", lambda audio, limit: np.zeros(16_000, dtype=np.float32))
+    assert whisper.transcribe(b"", "de").text == "Verdacht auf Harnwegsinfekt."
+    assert int(options["max_tokens_per_second"]) >= 15

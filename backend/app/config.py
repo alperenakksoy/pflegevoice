@@ -10,7 +10,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="PV_", env_file=".env", env_ignore_empty=True, extra="ignore")
+    model_config = SettingsConfigDict(
+        env_prefix="PV_", env_file=".env", env_ignore_empty=True, extra="ignore"
+    )
 
     database_url: str = "postgresql+psycopg://pflegevoice:pflegevoice@localhost:5432/pflegevoice"
 

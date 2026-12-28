@@ -133,6 +133,9 @@ class WhisperSpeechToText:
         heard: str | None = None
         for start, end in join_speech(self._find_speech(samples), len(samples)):
             stream = self._recognizer.create_stream()
+            # The default of 6 tokens per second silently cuts off the end of notes with long
+            # medical words. This leaves room; Whisper normally stops by itself.
+            stream.set_option("max_tokens_per_second", "20")
             # After the first chunk, stay with the language that was heard there.
             chosen = language or heard
             if chosen:
